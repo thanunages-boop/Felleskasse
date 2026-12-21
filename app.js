@@ -39,6 +39,7 @@ $('fNy').addEventListener('submit', async e => {
   const s1 = +$('s1').value || 0, s2 = +$('s2').value || 0;
   if (!n1 || !n2) return;
   $('startMsg').textContent = 'Lager kassen …';
+  e.submitter && (e.submitter.disabled = true);
   try {
     await innlogget;
     const k = nyKode();
@@ -60,8 +61,8 @@ $('fBli').addEventListener('submit', e => {
 
 // ---------- kassen ----------
 async function aapne(ny) {
-  vis(ny ? 'vSet' : 'vKasse');
-  if (ny) $('setMsg').textContent = 'Kassen er laget! Send lenken til den andre, så ser dere samme kasse.';
+  vis('vKasse');
+  if (ny) $('status').textContent = 'Kassen er laget! Send lenken til den andre under Innstillinger.';
   fyllSet(); render();
   const timer = setTimeout(() => { if (!posts.length) $('status').textContent = 'Venter på nett … Tallene vises når appen får kontakt.'; }, 10000);
   await innlogget;
