@@ -155,6 +155,7 @@ $('f').addEventListener('submit', e => {
 function fyllSet() { $('delLenke').value = kode ? lenke() : ''; $('e1').value = meta.n1; $('e2').value = meta.n2; }
 $('visSet').addEventListener('click', () => { $('setMsg').textContent = ''; fyllSet(); vis('vSet'); });
 $('tilbake').addEventListener('click', () => vis('vKasse'));
+$('tilbakeTopp').addEventListener('click', () => vis('vKasse'));
 const kopier = async (t, ut) => { try { await navigator.clipboard.writeText(t); ut.textContent = 'Kopiert.'; } catch { ut.textContent = t; } };
 $('kopier').addEventListener('click', () => kopier(lenke(), $('setMsg')));
 const sum = ut => {
