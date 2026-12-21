@@ -55,6 +55,7 @@
       <div class="p"><div class="n"><span class="dot c1"></span><span id="pn1"></span></div><b id="ig1">–</b><div class="s" id="ps1"></div></div>
       <div class="p"><div class="n"><span class="dot c2"></span><span id="pn2"></span></div><b id="ig2">–</b><div class="s" id="ps2"></div></div>
     </div>
+    <div class="perdag hide" id="perDag"></div>
     <div class="settle" id="settle"></div>
     <p class="status" id="status"></p>
 
@@ -102,6 +103,16 @@
         <label>Person 2<input id="e2" maxlength="20" autocomplete="off"></label>
       </div>
       <button class="go" type="submit">Lagre navn</button>
+    </form>
+    <form class="card" id="fDager">
+      <h2>Dagsbudsjett</h2>
+      <div class="row">
+        <label>Antall dager på tur<input id="dagInp" type="number" inputmode="numeric" min="0" step="1" placeholder="18"></label>
+        <label>Første dag<input id="startInp" type="date"></label>
+      </div>
+      <p>Står første dag tomt, regnes den fra det første kjøpet dere legger inn.</p>
+      <button class="go" type="submit">Lagre</button>
+      <p class="msg" id="dagMsg" aria-live="polite"></p>
     </form>
     <form class="card" id="fKurs">
       <h2>Kronekurs</h2>

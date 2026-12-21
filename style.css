@@ -59,3 +59,8 @@ li .x.sure{background:var(--red);color:#fff;border-color:var(--red)}
 .kr{margin:4px 0 0;font-size:17px;font-weight:700;color:var(--c2)}
 .krl{font-size:13px;color:var(--mute)}
 #fKr{min-height:0;margin-top:-6px}#fKr:empty{display:none}
+.perdag{margin-top:14px;padding:14px 16px;border-radius:16px;background:var(--bg2);border:2px solid var(--c1)}
+.perdag.over{border-color:var(--red)}
+.pdTop{display:grid;gap:2px}.pdTop span{color:var(--mute);font-size:14px}.pdTop b{font-family:"Red Hat Display",system-ui,sans-serif;font-size:26px;font-weight:800;line-height:1.1}
+.pdSub{margin-top:6px;font-size:14px;color:var(--mute)}
+.perdag.over .pdSub{color:var(--ink)}

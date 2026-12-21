@@ -83,7 +83,7 @@ async function aapne(ny) {
   await innlogget;
   unsub.forEach(f => f()); unsub = [];
   unsub.push(onSnapshot(doc(fs, 'kasser', kode), s => {
-    if (s.exists()) { const d = s.data(); meta = { n1: String(d.n1 || 'Person 1'), n2: String(d.n2 || 'Person 2'), kurs: +d.kurs > 0 ? +d.kurs : 0 }; fyllSet(); render(); }
+    if (s.exists()) { const d = s.data(); meta = { n1: String(d.n1 || 'Person 1'), n2: String(d.n2 || 'Person 2'), kurs: +d.kurs > 0 ? +d.kurs : 0, dager: +d.dager > 0 ? Math.round(+d.dager) : 0, start: /^\d{4}-\d{2}-\d{2}$/.test(d.start || '') ? d.start : '' }; fyllSet(); render(); }
     else if (!s.metadata.fromCache) $('status').textContent = 'Fant ingen kasse med denne koden. Sjekk lenken i Innstillinger.';
   }, err => { $('status').textContent = 'Fikk ikke åpnet kassen.'; console.warn(err); }));
   unsub.push(onSnapshot(collection(fs, 'kasser', kode, 'poster'), { includeMetadataChanges: true }, s => {
@@ -127,6 +127,21 @@ function render() {
   if (c.g1 < 0) { txt = `${n1} skylder ${n2} ${fmt(-c.g1)} baht (${kr(-c.g1)})`; sm = `${n1} har brukt mer enn sin del av kassen.`; }
   else if (c.g2 < 0) { txt = `${n2} skylder ${n1} ${fmt(-c.g2)} baht (${kr(-c.g2)})`; sm = `${n2} har brukt mer enn sin del av kassen.`; }
   else { txt = 'Ingen skylder noe'; const d = c.b1 - c.b2; sm = Math.abs(d) < 0.05 ? 'Dere har brukt like mye.' : `${d > 0 ? n1 : n2} har brukt ${fmt(Math.abs(d))} baht mer. Deler dere kassen nå, får ${n1} ${fmt(c.g1)} og ${n2} ${fmt(c.g2)}.`; }
+  // Budsjett per dag
+  const bd = $('perDag');
+  if (meta.dager) {
+    const kjop = posts.filter(p => p.type !== 'inn').map(p => String(p.dato)).sort();
+    const start = meta.start || kjop[0] || '';
+    const dagNr = d => { const [y, m, dd] = String(d).split('-').map(Number); return Date.UTC(y, m - 1, dd) / 864e5; };
+    const brukteDager = start ? Math.max(0, dagNr(today()) - dagNr(start)) : 0;
+    const igjenDager = Math.max(1, meta.dager - brukteDager);
+    const iDag = posts.filter(p => p.type !== 'inn' && p.dato === today()).reduce((t, p) => t + (+p.a || 0) + (+p.b || 0), 0);
+    const pd = Math.max(0, igjen) / igjenDager;
+    bd.classList.remove('hide');
+    bd.innerHTML = `<div class="pdTop"><span>Dere kan bruke</span><b>${esc(fmt(Math.floor(pd)))} baht per dag</b><span>${esc(kr(pd))} · ${esc(fmt(Math.floor(pd / 2)))} baht hver</span></div><div class="pdSub">${esc(igjenDager)} ${igjenDager === 1 ? 'dag' : 'dager'} igjen av ${esc(meta.dager)}. Brukt i dag: ${esc(fmt(iDag))} baht${iDag > pd ? ' – over dagsbudsjettet' : ''}.</div>`;
+    bd.classList.toggle('over', iDag > pd);
+  } else bd.classList.add('hide');
+
   const s = $('settle'); s.className = 'settle' + (c.g1 < 0 || c.g2 < 0 ? ' owe' : '');
   s.innerHTML = esc(txt) + '<span>' + esc(sm) + '</span>';
   s.dataset.txt = txt;
@@ -170,6 +185,8 @@ $('f').addEventListener('submit', e => {
 // ---------- innstillinger ----------
 function fyllSet() {
   $('delLenke').value = kode ? lenke() : ''; $('e1').value = meta.n1; $('e2').value = meta.n2;
+  if (document.activeElement !== $('dagInp')) $('dagInp').value = meta.dager || '';
+  if (document.activeElement !== $('startInp')) $('startInp').value = meta.start || '';
   if (document.activeElement !== $('kursInp')) $('kursInp').value = meta.kurs ? +(meta.kurs * 100).toFixed(3) : '';
   $('kursInfo').textContent = live ? `Dagens kurs: 100 baht = ${(live * 100).toLocaleString('nb-NO', { maximumFractionDigits: 2 })} kr. La feltet stå tomt for å bruke den.` : 'Fant ikke dagens kurs ennå. Skriv inn din egen, eller la feltet stå tomt for omtrent 29 kr.';
 }
@@ -179,6 +196,12 @@ $('fKurs').addEventListener('submit', e => {
   const k = v > 0 ? v / 100 : null;
   setDoc(doc(fs, 'kasser', kode), { kurs: k }, { merge: true }).catch(err => console.warn(err));
   $('kursMsg').textContent = k ? 'Egen kurs lagret.' : 'Bruker dagens kurs.';
+});
+$('fDager').addEventListener('submit', e => {
+  e.preventDefault();
+  const n = Math.round(+$('dagInp').value) || 0, st = $('startInp').value || '';
+  setDoc(doc(fs, 'kasser', kode), { dager: n > 0 ? n : null, start: st || null }, { merge: true }).catch(err => console.warn(err));
+  $('dagMsg').textContent = n > 0 ? 'Lagret.' : 'Dagsbudsjett slått av.';
 });
 const forhånd = () => {
   let t = 0;
