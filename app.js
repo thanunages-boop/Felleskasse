@@ -153,10 +153,35 @@ function render() {
   s.innerHTML = esc(txt) + '<span>' + esc(sm) + '</span>';
   s.dataset.txt = txt;
 
+  // Søylediagram: forbruk per dag
+  {
+    const dn = d => { const [y, m, dd] = String(d).split('-').map(Number); return Date.UTC(y, m - 1, dd) / 864e5; };
+    const fra = n => { const t = new Date(n * 864e5); return t.getUTCFullYear() + '-' + String(t.getUTCMonth() + 1).padStart(2, '0') + '-' + String(t.getUTCDate()).padStart(2, '0'); };
+    const perDag = {};
+    for (const p of posts) if (p.type !== 'inn') perDag[p.dato] = (perDag[p.dato] || 0) + (+p.a || 0) + (+p.b || 0);
+    const datoer = Object.keys(perDag).filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d)).sort();
+    const el = $('sylerWrap');
+    if (!datoer.length) { el.innerHTML = '<p class="empty">Søylene dukker opp når dere legger inn det første kjøpet.</p>'; }
+    else {
+      const s0 = dn(meta.start || datoer[0]);
+      const slutt = Math.max(dn(datoer[datoer.length - 1]), meta.dager ? s0 + meta.dager - 1 : dn(today()));
+      const n = Math.min(60, Math.max(1, slutt - s0 + 1));
+      const budsjett = meta.dager ? inn / meta.dager : 0;
+      const dager = Array.from({ length: n }, (_, i) => { const d = fra(s0 + i); return { d, v: perDag[d] || 0, i: i + 1 }; });
+      const maks = Math.max(budsjett, ...dager.map(x => x.v)) || 1;
+      const iDag = today();
+      el.innerHTML = `<div class="syler scroll">${budsjett ? `<div class="bline" style="bottom:calc(${(budsjett / maks * 100).toFixed(1)}% * .78 + 22px)"><span>Budsjett ${esc(fmt(Math.floor(budsjett)))}</span></div>` : ''}${dager.map(x => `<div class="sy${x.d === iDag ? ' idag' : ''}${budsjett && x.v > budsjett ? ' over' : ''}" title="${esc(dagNavn(x.d))}: ${esc(fmt(x.v))} baht"><span class="sv">${x.v ? esc(x.v >= 1000 ? (Math.round(x.v / 100) / 10).toLocaleString('nb-NO') + 'k' : fmt(x.v)) : ''}</span><i style="height:${(x.v / maks * 78).toFixed(1)}%"></i><span class="sd">${x.i}</span></div>`).join('')}</div><p class="sylInfo">Dag 1 = ${esc(dagNavn(fra(s0)))}.${budsjett ? ' Stiplet linje = dagsbudsjett. Svarte søyler = over budsjett.' : ''}</p>`;
+    }
+  }
+
   const tot = {}; let sumAlle = 0;
   for (const p of posts) if (p.type !== 'inn') { const v = (+p.a || 0) + (+p.b || 0); const k = KAT.some(x => x[0] === p.kat) ? p.kat : 'annet'; tot[k] = (tot[k] || 0) + v; sumAlle += v; }
   const rows = KAT.filter(([k]) => tot[k]).sort((x, y) => tot[y[0]] - tot[x[0]]);
-  $('katListe').innerHTML = rows.length ? rows.map(([k, n]) => `<div class="krow"><div class="khead"><span>${n}</span><span><b>${esc(fmt(tot[k]))} baht</b> · ${esc(kr(tot[k]))} · ${Math.round(tot[k] / sumAlle * 100)} %</span></div><div class="kbar"><i style="width:${(tot[k] / tot[rows[0][0]] * 100).toFixed(1)}%"></i></div></div>`).join('') : '<p class="empty">Når dere legger inn kjøp med kategori, ser dere her hva pengene går til.</p>';
+  const FARGER = ['#ec5b24', '#141414', '#f6a27f', '#8a8580', '#7a2e12', '#c9c5bf'];
+  let acc = 0;
+  const kake = rows.map(([k], i) => { const fra = acc / sumAlle * 360; acc += tot[k]; return `${FARGER[i]} ${fra.toFixed(2)}deg ${(acc / sumAlle * 360).toFixed(2)}deg`; }).join(',');
+  const kakeHtml = rows.length ? `<div class="kake"><div class="pie" style="background:conic-gradient(${kake})" role="img" aria-label="Kakediagram over kategorier"></div><ul class="leg">${rows.map(([k, n], i) => `<li><span class="sw" style="background:${FARGER[i]}"></span><span>${n}</span><b>${Math.round(tot[k] / sumAlle * 100)} %</b></li>`).join('')}</ul></div>` : '';
+  $('katListe').innerHTML = kakeHtml + (rows.length ? rows.map(([k, n]) => `<div class="krow"><div class="khead"><span>${n}</span><span><b>${esc(fmt(tot[k]))} baht</b> · ${esc(kr(tot[k]))} · ${Math.round(tot[k] / sumAlle * 100)} %</span></div><div class="kbar"><i style="width:${(tot[k] / tot[rows[0][0]] * 100).toFixed(1)}%"></i></div></div>`).join('') : '<p class="empty">Når dere legger inn kjøp med kategori, ser dere her hva pengene går til.</p>');
 
   const sorted = [...posts].sort((a, b) => String(b.dato).localeCompare(String(a.dato)) || (b.laget || 0) - (a.laget || 0));
   if (!sorted.length) { $('liste').innerHTML = '<p class="empty">Ingen poster ennå.</p>'; return; }
