@@ -12,7 +12,7 @@ const gyldig = k => /^[a-z0-9]{20,64}$/.test(k || '');
 
 let fs, kode = null, meta = { n1: 'Person 1', n2: 'Person 2' }, posts = [], kind = 'delt', sure = null, unsub = [];
 
-function vis(v) { for (const id of ['vStart', 'vKasse', 'vSet']) $(id).classList.toggle('hide', id !== v); $('openSet').classList.toggle('hide', v !== 'vKasse'); scrollTo(0, 0); }
+function vis(v) { for (const id of ['vStart', 'vKasse', 'vSet']) $(id).classList.toggle('hide', id !== v);  scrollTo(0, 0); }
 const lenke = () => location.origin + location.pathname + '?k=' + kode;
 
 // ---------- oppstart ----------
@@ -100,7 +100,7 @@ function render() {
   for (const [id, v] of [['pn1', n1], ['pn2', n2], ['l1', n1], ['l2', n2]]) $(id).textContent = v;
   $('kb1').textContent = 'Bare ' + n1; $('kb2').textContent = 'Bare ' + n2;
   $('kasse').firstChild.nodeValue = fmt(igjen) + ' ';
-  $('kasseSub').textContent = inn ? `av ${fmt(inn)} baht lagt inn. Brukt til sammen ${fmt(c.b1 + c.b2)} baht.` : 'Kassen er tom. Legg inn pengene med «Fyll på».';
+  $('kasseSub').textContent = inn ? `av ${fmt(inn)} baht lagt inn. Brukt til sammen ${fmt(c.b1 + c.b2)} baht.` : 'Kassen er tom. Legg inn pengene med «Fyll på kassen».';
   $('bar1').style.width = inn ? Math.max(0, c.g1) / inn * 100 + '%' : '0';
   $('bar2').style.width = inn ? Math.max(0, c.g2) / inn * 100 + '%' : '0';
   $('ig1').textContent = fmt(c.g1); $('ig1').classList.toggle('neg', c.g1 < 0);
@@ -153,14 +153,16 @@ $('f').addEventListener('submit', e => {
 
 // ---------- innstillinger ----------
 function fyllSet() { $('delLenke').value = kode ? lenke() : ''; $('e1').value = meta.n1; $('e2').value = meta.n2; }
-$('openSet').addEventListener('click', () => { $('setMsg').textContent = ''; fyllSet(); vis('vSet'); });
+$('visSet').addEventListener('click', () => { $('setMsg').textContent = ''; fyllSet(); vis('vSet'); });
 $('tilbake').addEventListener('click', () => vis('vKasse'));
 const kopier = async (t, ut) => { try { await navigator.clipboard.writeText(t); ut.textContent = 'Kopiert.'; } catch { ut.textContent = t; } };
 $('kopier').addEventListener('click', () => kopier(lenke(), $('setMsg')));
-$('kopierSum').addEventListener('click', () => {
+const sum = ut => {
   const c = calc(), { n1, n2 } = meta;
-  kopier(`Felleskassen: ${fmt(c.i1 + c.i2 - c.b1 - c.b2)} baht igjen.\n${n1}: brukt ${fmt(c.b1)}, igjen ${fmt(c.g1)}.\n${n2}: brukt ${fmt(c.b2)}, igjen ${fmt(c.g2)}.\n${$('settle').dataset.txt || ''}.`, $('setMsg'));
-});
+  kopier(`Felleskassen: ${fmt(c.i1 + c.i2 - c.b1 - c.b2)} baht igjen.\n${n1}: brukt ${fmt(c.b1)}, igjen ${fmt(c.g1)}.\n${n2}: brukt ${fmt(c.b2)}, igjen ${fmt(c.g2)}.\n${$('settle').dataset.txt || ''}.`, ut);
+};
+$('kopierSum').addEventListener('click', () => sum($('setMsg')));
+$('kopierSum2').addEventListener('click', () => sum($('status2')));
 $('fNavn').addEventListener('submit', e => {
   e.preventDefault();
   const n1 = $('e1').value.trim().slice(0, 20), n2 = $('e2').value.trim().slice(0, 20);

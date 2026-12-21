@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Felleskasse</title>
+<title>Felleskassen Thailand</title>
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#0b1433">
@@ -14,11 +14,13 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@600;800&family=Red+Hat+Text:wght@400;500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <main>
-  <header><h1>Felleskasse</h1><button type="button" id="openSet" class="ghost hide" aria-label="Innstillinger">Innstillinger</button></header>
+  <header><h1>Felleskassen Thailand</h1><button type="button" id="openSet" class="hide" aria-hidden="true" tabindex="-1"></button></header>
 
   <!-- Oppstart -->
   <section id="vStart" class="hide">
@@ -62,7 +64,7 @@
         <button type="button" data-k="hver" aria-pressed="false">Hver sitt</button>
         <button type="button" data-k="p1" aria-pressed="false" id="kb1">Bare 1</button>
         <button type="button" data-k="p2" aria-pressed="false" id="kb2">Bare 2</button>
-        <button type="button" data-k="inn" aria-pressed="false">Fyll på</button>
+        <button type="button" data-k="inn" aria-pressed="false">Fyll på kassen</button>
       </div>
       <label>Hva<input id="f-tekst" maxlength="120" placeholder="F.eks. middag, taxi, hotell" autocomplete="off"></label>
       <label id="lBelop">Beløp i baht<input id="f-belop" type="number" inputmode="decimal" min="0" step="any" placeholder="1000"></label>
@@ -77,6 +79,8 @@
 
     <h2 class="sec">Alle poster</h2>
     <div id="liste"></div>
+    <div class="tools"><button type="button" id="kopierSum2">Kopier oppsummering</button><button type="button" id="visSet">Del kassen</button></div>
+    <p class="status" id="status2"></p>
   </section>
 
   <!-- Innstillinger -->
