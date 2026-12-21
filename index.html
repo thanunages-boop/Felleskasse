@@ -16,7 +16,7 @@
 <link rel="icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=8">
+<link rel="stylesheet" href="style.css?v=9">
 </head>
 <body>
 <main>
@@ -61,13 +61,14 @@
 
     <h2 class="sec">Legg inn</h2>
     <form id="f" class="card">
-      <div class="seg" role="group" aria-label="Hvordan skal det deles">
+      <div class="seg" id="seg" role="group" aria-label="Hvordan skal det deles">
         <button type="button" data-k="delt" aria-pressed="true">Delt likt</button>
         <button type="button" data-k="hver" aria-pressed="false">Hver sitt</button>
         <button type="button" data-k="p1" aria-pressed="false" id="kb1">Bare 1</button>
         <button type="button" data-k="p2" aria-pressed="false" id="kb2">Bare 2</button>
         <button type="button" data-k="inn" aria-pressed="false">Fyll på kassen</button>
       </div>
+      <div id="katWrap"><div class="lbl">Kategori</div><div class="seg kat" id="katSeg" role="group" aria-label="Kategori"></div></div>
       <label>Hva<input id="f-tekst" maxlength="120" placeholder="F.eks. middag, taxi, hotell" autocomplete="off"></label>
       <label id="lBelop">Beløp i baht<input id="f-belop" type="number" inputmode="decimal" min="0" step="any" placeholder="1000"></label>
       <div class="row hide" id="rTo">
@@ -79,6 +80,9 @@
       <button class="go" type="submit" id="lagre">Lagre</button>
       <p class="msg" id="msg" aria-live="polite"></p>
     </form>
+
+    <h2 class="sec">Hva pengene går til</h2>
+    <div class="card" id="katListe"></div>
 
     <h2 class="sec">Alle poster</h2>
     <div id="liste"></div>
@@ -133,6 +137,6 @@
     <button type="button" class="go" id="tilbake">Tilbake til kassen</button>
   </section>
 </main>
-<script type="module" src="app.js?v=8"></script>
+<script type="module" src="app.js?v=9"></script>
 </body>
 </html>

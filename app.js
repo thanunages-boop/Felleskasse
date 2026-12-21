@@ -20,6 +20,9 @@ async function hentKurs() {
     try { const v = +pick(await (await fetch(url)).json()); if (v > 0 && v < 10) { live = v; liveTid = Date.now(); store.set('kursLive', v); store.set('kursTid', liveTid); render(); fyllSet(); return; } } catch {}
   }
 }
+const KAT = [['mat', 'Mat'], ['dagligvarer', 'Dagligvarer'], ['transport', 'Transport'], ['hotell', 'Hotell'], ['aktiviteter', 'Aktiviteter'], ['annet', 'Annet']];
+const katNavn = k => (KAT.find(x => x[0] === k) || KAT[KAT.length - 1])[1];
+let kat = '';
 const gyldig = k => /^[a-z0-9]{20,64}$/.test(k || '');
 
 let live = +store.get('kursLive') || 0, liveTid = +store.get('kursTid') || 0;
@@ -102,13 +105,17 @@ function calc() {
 
 function setKind(k) {
   kind = k;
-  document.querySelectorAll('.seg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === k));
+  document.querySelectorAll('#seg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === k));
+  $('katWrap').classList.toggle('hide', k === 'inn');
   const two = k === 'hver' || k === 'inn';
   $('rTo').classList.toggle('hide', !two);
   $('lBelop').classList.toggle('hide', two);
   $('f-tekst').placeholder = k === 'inn' ? 'F.eks. nytt uttak i minibank' : 'F.eks. middag, taxi, hotell';
 }
-document.querySelectorAll('.seg button').forEach(b => b.addEventListener('click', () => setKind(b.dataset.k)));
+document.querySelectorAll('#seg button').forEach(b => b.addEventListener('click', () => setKind(b.dataset.k)));
+$('katSeg').innerHTML = KAT.map(([k, n]) => `<button type="button" data-kat="${k}" aria-pressed="false">${n}</button>`).join('');
+function setKat(k) { kat = kat === k ? '' : k; document.querySelectorAll('#katSeg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.kat === kat)); }
+$('katSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setKat(b.dataset.kat); });
 
 function render() {
   const { n1, n2 } = meta, c = calc(), inn = c.i1 + c.i2, igjen = inn - c.b1 - c.b2;
@@ -146,6 +153,11 @@ function render() {
   s.innerHTML = esc(txt) + '<span>' + esc(sm) + '</span>';
   s.dataset.txt = txt;
 
+  const tot = {}; let sumAlle = 0;
+  for (const p of posts) if (p.type !== 'inn') { const v = (+p.a || 0) + (+p.b || 0); const k = KAT.some(x => x[0] === p.kat) ? p.kat : 'annet'; tot[k] = (tot[k] || 0) + v; sumAlle += v; }
+  const rows = KAT.filter(([k]) => tot[k]).sort((x, y) => tot[y[0]] - tot[x[0]]);
+  $('katListe').innerHTML = rows.length ? rows.map(([k, n]) => `<div class="krow"><div class="khead"><span>${n}</span><span><b>${esc(fmt(tot[k]))} baht</b> · ${esc(kr(tot[k]))} · ${Math.round(tot[k] / sumAlle * 100)} %</span></div><div class="kbar"><i style="width:${(tot[k] / tot[rows[0][0]] * 100).toFixed(1)}%"></i></div></div>`).join('') : '<p class="empty">Når dere legger inn kjøp med kategori, ser dere her hva pengene går til.</p>';
+
   const sorted = [...posts].sort((a, b) => String(b.dato).localeCompare(String(a.dato)) || (b.laget || 0) - (a.laget || 0));
   if (!sorted.length) { $('liste').innerHTML = '<p class="empty">Ingen poster ennå.</p>'; return; }
   const days = {}; for (const p of sorted) (days[p.dato] ??= []).push(p);
@@ -154,7 +166,7 @@ function render() {
     return `<div class="day"><h3><span>${esc(dagNavn(d))}</span><span>${sum ? esc(fmt(sum)) + ' baht · ' + esc(kr(sum)) : ''}</span></h3><ul>${ps.map(p => {
       const inn = p.type === 'inn', a = +p.a || 0, b = +p.b || 0;
       const chip = (v, n, cl) => v ? `<span class="chip ${inn ? 'inn' : cl}">${inn ? '+' : ''}${esc(n)} ${esc(fmt(v))}</span>` : '';
-      return `<li><div class="w"><div>${esc(p.tekst || (inn ? 'Påfyll' : 'Kjøp'))}${p.venter ? ' <small class="sub">(synkes)</small>' : ''}</div><div class="krl">${esc(fmt(a + b))} baht · ${esc(kr(a + b))}</div><div class="chips">${chip(a, n1, 'c1')}${chip(b, n2, 'c2')}</div></div><button type="button" class="x${sure === p.id ? ' sure' : ''}" data-id="${esc(p.id)}" aria-label="Slett ${esc(p.tekst || 'post')}">${sure === p.id ? 'Slett?' : '✕'}</button></li>`;
+      return `<li><div class="w"><div>${esc(p.tekst || (inn ? 'Påfyll' : 'Kjøp'))}${p.venter ? ' <small class="sub">(synkes)</small>' : ''}</div><div class="krl">${inn ? '' : esc(katNavn(p.kat)) + ' · '}${esc(fmt(a + b))} baht · ${esc(kr(a + b))}</div><div class="chips">${chip(a, n1, 'c1')}${chip(b, n2, 'c2')}</div></div><button type="button" class="x${sure === p.id ? ' sure' : ''}" data-id="${esc(p.id)}" aria-label="Slett ${esc(p.tekst || 'post')}">${sure === p.id ? 'Slett?' : '✕'}</button></li>`;
     }).join('')}</ul></div>`;
   }).join('');
 }
@@ -174,11 +186,12 @@ $('f').addEventListener('submit', e => {
   if (kind === 'hver' || kind === 'inn') { a = +$('f-1').value || 0; b = +$('f-2').value || 0; }
   else { const v = +$('f-belop').value || 0; if (kind === 'delt') { a = v / 2; b = v / 2; } else if (kind === 'p1') a = v; else b = v; }
   if (a < 0 || b < 0 || !(a + b)) { msg.textContent = 'Skriv inn et beløp.'; return; }
-  const d = { type: kind === 'inn' ? 'inn' : 'kjop', deling: kind, tekst: $('f-tekst').value.trim().slice(0, 120), a, b, dato: $('f-dato').value || today(), laget: Date.now() };
+  const d = { type: kind === 'inn' ? 'inn' : 'kjop', deling: kind, kat: kind === 'inn' ? '' : (kat || 'annet'), tekst: $('f-tekst').value.trim().slice(0, 120), a, b, dato: $('f-dato').value || today(), laget: Date.now() };
   // Lagres lokalt med en gang og synkes når telefonen er på nett.
   setDoc(doc(collection(fs, 'kasser', kode, 'poster')), d).catch(err => { msg.textContent = 'Kunne ikke lagre. Prøv igjen.'; console.warn(err); });
   msg.textContent = `Lagret: ${d.tekst || 'post'} (${fmt(a + b)} baht).`;
   ['f-tekst', 'f-belop', 'f-1', 'f-2'].forEach(i => ($(i).value = ''));
+  setKat(''); $('fKr').textContent = '';
   $('f-dato').value = today();
 });
 

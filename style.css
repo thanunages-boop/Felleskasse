@@ -70,3 +70,12 @@ li .x.sure{background:var(--red);color:#fff;border-color:var(--red)}
 .krl{font-size:12px;color:var(--mute)}
 #fKr{min-height:0;margin-top:-6px;color:var(--org);font-weight:600}#fKr:empty{display:none}
 @media(prefers-reduced-motion:reduce){.bar i{transition:none}button:active{transform:none}}
+.lbl{font-size:13px;color:var(--mute);font-weight:500;margin-bottom:6px}
+.seg.kat button{flex:0 1 auto;font-size:14px;min-height:40px;padding:6px 14px;border-color:var(--line)}
+.seg.kat button[aria-pressed=true]{background:var(--org);border-color:var(--org);color:#fff}
+.krow{display:grid;gap:6px}
+.khead{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:14px}
+.khead span:first-child{font-weight:700}
+.khead span:last-child{color:var(--mute)}.khead b{color:var(--ink)}
+.kbar{height:10px;border-radius:99px;background:var(--line);overflow:hidden}
+.kbar i{display:block;height:100%;background:var(--org);border-radius:99px}
