@@ -8,9 +8,22 @@ const today = () => { const d = new Date(); return d.getFullYear() + '-' + Strin
 const dagNavn = s => { const [y, m, d] = String(s).split('-').map(Number); if (!y) return s; return new Date(y, m - 1, d).toLocaleDateString('nb-NO', { weekday: 'long', day: 'numeric', month: 'long' }); };
 const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch {} } };
 const nyKode = () => { const a = '23456789abcdefghjkmnpqrstuvwxyz'; const b = crypto.getRandomValues(new Uint8Array(24)); return [...b].map(x => a[x % a.length]).join(''); };
+const rate = () => meta.kurs || live || 0.29;
+const kr = n => '≈ ' + Math.round(n * rate()).toLocaleString('nb-NO') + ' kr';
+async function hentKurs() {
+  if (live && Date.now() - liveTid < 6 * 3600e3) return;
+  const kilder = [
+    ['https://open.er-api.com/v6/latest/THB', j => j?.rates?.NOK],
+    ['https://api.frankfurter.dev/v1/latest?base=THB&symbols=NOK', j => j?.rates?.NOK],
+  ];
+  for (const [url, pick] of kilder) {
+    try { const v = +pick(await (await fetch(url)).json()); if (v > 0 && v < 10) { live = v; liveTid = Date.now(); store.set('kursLive', v); store.set('kursTid', liveTid); render(); fyllSet(); return; } } catch {}
+  }
+}
 const gyldig = k => /^[a-z0-9]{20,64}$/.test(k || '');
 
-let fs, kode = null, meta = { n1: 'Person 1', n2: 'Person 2' }, posts = [], kind = 'delt', sure = null, unsub = [];
+let live = +store.get('kursLive') || 0, liveTid = +store.get('kursTid') || 0;
+let fs, kode = null, meta = { n1: 'Person 1', n2: 'Person 2', kurs: 0 }, posts = [], kind = 'delt', sure = null, unsub = [];
 
 function vis(v) { for (const id of ['vStart', 'vKasse', 'vSet']) $(id).classList.toggle('hide', id !== v);  scrollTo(0, 0); }
 const lenke = () => location.origin + location.pathname + '?k=' + kode;
@@ -31,6 +44,8 @@ signInAnonymously(auth).catch(e => { if (!auth.currentUser) $(kode ? 'status' : 
 
 $('f-dato').value = today();
 if (kode) aapne(); else vis('vStart');
+hentKurs();
+addEventListener('visibilitychange', () => { if (!document.hidden) hentKurs(); });
 
 // ---------- start-skjema ----------
 $('fNy').addEventListener('submit', async e => {
@@ -68,7 +83,7 @@ async function aapne(ny) {
   await innlogget;
   unsub.forEach(f => f()); unsub = [];
   unsub.push(onSnapshot(doc(fs, 'kasser', kode), s => {
-    if (s.exists()) { const d = s.data(); meta = { n1: String(d.n1 || 'Person 1'), n2: String(d.n2 || 'Person 2') }; fyllSet(); render(); }
+    if (s.exists()) { const d = s.data(); meta = { n1: String(d.n1 || 'Person 1'), n2: String(d.n2 || 'Person 2'), kurs: +d.kurs > 0 ? +d.kurs : 0 }; fyllSet(); render(); }
     else if (!s.metadata.fromCache) $('status').textContent = 'Fant ingen kasse med denne koden. Sjekk lenken i Innstillinger.';
   }, err => { $('status').textContent = 'Fikk ikke åpnet kassen.'; console.warn(err); }));
   unsub.push(onSnapshot(collection(fs, 'kasser', kode, 'poster'), { includeMetadataChanges: true }, s => {
@@ -100,16 +115,17 @@ function render() {
   for (const [id, v] of [['pn1', n1], ['pn2', n2], ['l1', n1], ['l2', n2]]) $(id).textContent = v;
   $('kb1').textContent = 'Bare ' + n1; $('kb2').textContent = 'Bare ' + n2;
   $('kasse').firstChild.nodeValue = fmt(igjen) + ' ';
-  $('kasseSub').textContent = inn ? `av ${fmt(inn)} baht lagt inn. Brukt til sammen ${fmt(c.b1 + c.b2)} baht.` : 'Kassen er tom. Legg inn pengene med «Fyll på kassen».';
+  $('kasseKr').textContent = kr(igjen);
+  $('kasseSub').textContent = inn ? `av ${fmt(inn)} baht lagt inn. Brukt til sammen ${fmt(c.b1 + c.b2)} baht. Kurs: 100 baht = ${(rate() * 100).toLocaleString('nb-NO', { maximumFractionDigits: 2 })} kr${meta.kurs ? ' (egen)' : live ? ' (dagens)' : ' (omtrentlig)'}.` : 'Kassen er tom. Legg inn pengene med «Fyll på kassen».';
   $('bar1').style.width = inn ? Math.max(0, c.g1) / inn * 100 + '%' : '0';
   $('bar2').style.width = inn ? Math.max(0, c.g2) / inn * 100 + '%' : '0';
   $('ig1').textContent = fmt(c.g1); $('ig1').classList.toggle('neg', c.g1 < 0);
   $('ig2').textContent = fmt(c.g2); $('ig2').classList.toggle('neg', c.g2 < 0);
-  $('ps1').textContent = `brukt ${fmt(c.b1)} av ${fmt(c.i1)}`;
-  $('ps2').textContent = `brukt ${fmt(c.b2)} av ${fmt(c.i2)}`;
+  $('ps1').textContent = `${kr(c.g1)} · brukt ${fmt(c.b1)} av ${fmt(c.i1)}`;
+  $('ps2').textContent = `${kr(c.g2)} · brukt ${fmt(c.b2)} av ${fmt(c.i2)}`;
   let txt, sm = '';
-  if (c.g1 < 0) { txt = `${n1} skylder ${n2} ${fmt(-c.g1)} baht`; sm = `${n1} har brukt mer enn sin del av kassen.`; }
-  else if (c.g2 < 0) { txt = `${n2} skylder ${n1} ${fmt(-c.g2)} baht`; sm = `${n2} har brukt mer enn sin del av kassen.`; }
+  if (c.g1 < 0) { txt = `${n1} skylder ${n2} ${fmt(-c.g1)} baht (${kr(-c.g1)})`; sm = `${n1} har brukt mer enn sin del av kassen.`; }
+  else if (c.g2 < 0) { txt = `${n2} skylder ${n1} ${fmt(-c.g2)} baht (${kr(-c.g2)})`; sm = `${n2} har brukt mer enn sin del av kassen.`; }
   else { txt = 'Ingen skylder noe'; const d = c.b1 - c.b2; sm = Math.abs(d) < 0.05 ? 'Dere har brukt like mye.' : `${d > 0 ? n1 : n2} har brukt ${fmt(Math.abs(d))} baht mer. Deler dere kassen nå, får ${n1} ${fmt(c.g1)} og ${n2} ${fmt(c.g2)}.`; }
   const s = $('settle'); s.className = 'settle' + (c.g1 < 0 || c.g2 < 0 ? ' owe' : '');
   s.innerHTML = esc(txt) + '<span>' + esc(sm) + '</span>';
@@ -120,10 +136,10 @@ function render() {
   const days = {}; for (const p of sorted) (days[p.dato] ??= []).push(p);
   $('liste').innerHTML = Object.entries(days).map(([d, ps]) => {
     const sum = ps.filter(p => p.type !== 'inn').reduce((t, p) => t + (+p.a || 0) + (+p.b || 0), 0);
-    return `<div class="day"><h3><span>${esc(dagNavn(d))}</span><span>${sum ? esc(fmt(sum)) + ' baht' : ''}</span></h3><ul>${ps.map(p => {
+    return `<div class="day"><h3><span>${esc(dagNavn(d))}</span><span>${sum ? esc(fmt(sum)) + ' baht · ' + esc(kr(sum)) : ''}</span></h3><ul>${ps.map(p => {
       const inn = p.type === 'inn', a = +p.a || 0, b = +p.b || 0;
       const chip = (v, n, cl) => v ? `<span class="chip ${inn ? 'inn' : cl}">${inn ? '+' : ''}${esc(n)} ${esc(fmt(v))}</span>` : '';
-      return `<li><div class="w"><div>${esc(p.tekst || (inn ? 'Påfyll' : 'Kjøp'))}${p.venter ? ' <small class="sub">(synkes)</small>' : ''}</div><div class="chips">${chip(a, n1, 'c1')}${chip(b, n2, 'c2')}</div></div><button type="button" class="x${sure === p.id ? ' sure' : ''}" data-id="${esc(p.id)}" aria-label="Slett ${esc(p.tekst || 'post')}">${sure === p.id ? 'Slett?' : '✕'}</button></li>`;
+      return `<li><div class="w"><div>${esc(p.tekst || (inn ? 'Påfyll' : 'Kjøp'))}${p.venter ? ' <small class="sub">(synkes)</small>' : ''}</div><div class="krl">${esc(fmt(a + b))} baht · ${esc(kr(a + b))}</div><div class="chips">${chip(a, n1, 'c1')}${chip(b, n2, 'c2')}</div></div><button type="button" class="x${sure === p.id ? ' sure' : ''}" data-id="${esc(p.id)}" aria-label="Slett ${esc(p.tekst || 'post')}">${sure === p.id ? 'Slett?' : '✕'}</button></li>`;
     }).join('')}</ul></div>`;
   }).join('');
 }
@@ -152,7 +168,24 @@ $('f').addEventListener('submit', e => {
 });
 
 // ---------- innstillinger ----------
-function fyllSet() { $('delLenke').value = kode ? lenke() : ''; $('e1').value = meta.n1; $('e2').value = meta.n2; }
+function fyllSet() {
+  $('delLenke').value = kode ? lenke() : ''; $('e1').value = meta.n1; $('e2').value = meta.n2;
+  if (document.activeElement !== $('kursInp')) $('kursInp').value = meta.kurs ? +(meta.kurs * 100).toFixed(3) : '';
+  $('kursInfo').textContent = live ? `Dagens kurs: 100 baht = ${(live * 100).toLocaleString('nb-NO', { maximumFractionDigits: 2 })} kr. La feltet stå tomt for å bruke den.` : 'Fant ikke dagens kurs ennå. Skriv inn din egen, eller la feltet stå tomt for omtrent 29 kr.';
+}
+$('fKurs').addEventListener('submit', e => {
+  e.preventDefault();
+  const v = parseFloat(String($('kursInp').value).replace(',', '.'));
+  const k = v > 0 ? v / 100 : null;
+  setDoc(doc(fs, 'kasser', kode), { kurs: k }, { merge: true }).catch(err => console.warn(err));
+  $('kursMsg').textContent = k ? 'Egen kurs lagret.' : 'Bruker dagens kurs.';
+});
+const forhånd = () => {
+  let t = 0;
+  if (kind === 'hver' || kind === 'inn') t = (+$('f-1').value || 0) + (+$('f-2').value || 0); else t = +$('f-belop').value || 0;
+  $('fKr').textContent = t ? kr(t) : '';
+};
+for (const i of ['f-belop', 'f-1', 'f-2']) $(i).addEventListener('input', forhånd);
 $('visSet').addEventListener('click', () => { $('setMsg').textContent = ''; fyllSet(); vis('vSet'); });
 $('tilbake').addEventListener('click', () => vis('vKasse'));
 $('tilbakeTopp').addEventListener('click', () => vis('vKasse'));
@@ -160,7 +193,7 @@ const kopier = async (t, ut) => { try { await navigator.clipboard.writeText(t); 
 $('kopier').addEventListener('click', () => kopier(lenke(), $('setMsg')));
 const sum = ut => {
   const c = calc(), { n1, n2 } = meta;
-  kopier(`Felleskassen: ${fmt(c.i1 + c.i2 - c.b1 - c.b2)} baht igjen.\n${n1}: brukt ${fmt(c.b1)}, igjen ${fmt(c.g1)}.\n${n2}: brukt ${fmt(c.b2)}, igjen ${fmt(c.g2)}.\n${$('settle').dataset.txt || ''}.`, ut);
+  kopier(`Felleskassen: ${fmt(c.i1 + c.i2 - c.b1 - c.b2)} baht igjen.\n${n1}: brukt ${fmt(c.b1)}, igjen ${fmt(c.g1)} (${kr(c.g1)}).\n${n2}: brukt ${fmt(c.b2)}, igjen ${fmt(c.g2)} (${kr(c.g2)}).\n${$('settle').dataset.txt || ''}.`, ut);
 };
 $('kopierSum').addEventListener('click', () => sum($('setMsg')));
 $('kopierSum2').addEventListener('click', () => sum($('status2')));

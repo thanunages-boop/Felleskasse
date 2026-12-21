@@ -56,3 +56,6 @@ li .x.sure{background:var(--red);color:#fff;border-color:var(--red)}
 .empty{color:var(--mute);padding:12px 0}
 @media(prefers-reduced-motion:reduce){.bar i{transition:none}}
 .tools{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.kr{margin:4px 0 0;font-size:17px;font-weight:700;color:var(--c2)}
+.krl{font-size:13px;color:var(--mute)}
+#fKr{min-height:0;margin-top:-6px}#fKr:empty{display:none}

@@ -48,6 +48,7 @@
   <!-- Kassen -->
   <section id="vKasse" class="hide">
     <div class="big" id="kasse">–<small>baht igjen</small></div>
+    <p class="kr" id="kasseKr"></p>
     <p class="sub" id="kasseSub"></p>
     <div class="bar" aria-hidden="true"><i id="bar1" class="c1"></i><i id="bar2" class="c2"></i></div>
     <div class="people">
@@ -72,6 +73,7 @@
         <label><span id="l1"></span> (baht)<input id="f-1" type="number" inputmode="decimal" min="0" step="any" placeholder="0"></label>
         <label><span id="l2"></span> (baht)<input id="f-2" type="number" inputmode="decimal" min="0" step="any" placeholder="0"></label>
       </div>
+      <p class="msg" id="fKr" aria-live="polite"></p>
       <label>Dato<input id="f-dato" type="date"></label>
       <button class="go" type="submit" id="lagre">Lagre</button>
       <p class="msg" id="msg" aria-live="polite"></p>
@@ -100,6 +102,13 @@
         <label>Person 2<input id="e2" maxlength="20" autocomplete="off"></label>
       </div>
       <button class="go" type="submit">Lagre navn</button>
+    </form>
+    <form class="card" id="fKurs">
+      <h2>Kronekurs</h2>
+      <label>Egen kurs: 100 baht er … kr<input id="kursInp" inputmode="decimal" autocomplete="off" placeholder="F.eks. 29,4"></label>
+      <p id="kursInfo"></p>
+      <button class="go" type="submit">Lagre kurs</button>
+      <p class="msg" id="kursMsg" aria-live="polite"></p>
     </form>
     <div class="card">
       <h2>Oppsummering</h2>
