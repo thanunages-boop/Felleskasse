@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Felleskasse</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0b1433">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Felleskasse">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <header><h1>Felleskasse</h1><button type="button" id="openSet" class="ghost hide" aria-label="Innstillinger">Innstillinger</button></header>
+
+  <!-- Oppstart -->
+  <section id="vStart" class="hide">
+    <p class="lead">Lag en ny kasse, eller bli med i en som er laget fra før.</p>
+    <form id="fNy" class="card">
+      <h2>Ny kasse</h2>
+      <div class="row">
+        <label>Person 1<input id="n1" maxlength="20" placeholder="Navn" autocomplete="off" required></label>
+        <label>Person 2<input id="n2" maxlength="20" placeholder="Navn" autocomplete="off" required></label>
+      </div>
+      <div class="row">
+        <label>Start, person 1 (baht)<input id="s1" type="number" inputmode="decimal" min="0" step="any" placeholder="17000"></label>
+        <label>Start, person 2 (baht)<input id="s2" type="number" inputmode="decimal" min="0" step="any" placeholder="17000"></label>
+      </div>
+      <button class="go" type="submit">Lag kassen</button>
+    </form>
+    <form id="fBli" class="card">
+      <h2>Bli med i kasse</h2>
+      <label>Kassekode<input id="kode" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Lim inn koden"></label>
+      <button class="go" type="submit">Åpne kassen</button>
+    </form>
+    <p class="msg" id="startMsg" aria-live="polite"></p>
+  </section>
+
+  <!-- Kassen -->
+  <section id="vKasse" class="hide">
+    <div class="big" id="kasse">–<small>baht igjen</small></div>
+    <p class="sub" id="kasseSub"></p>
+    <div class="bar" aria-hidden="true"><i id="bar1" class="c1"></i><i id="bar2" class="c2"></i></div>
+    <div class="people">
+      <div class="p"><div class="n"><span class="dot c1"></span><span id="pn1"></span></div><b id="ig1">–</b><div class="s" id="ps1"></div></div>
+      <div class="p"><div class="n"><span class="dot c2"></span><span id="pn2"></span></div><b id="ig2">–</b><div class="s" id="ps2"></div></div>
+    </div>
+    <div class="settle" id="settle"></div>
+    <p class="status" id="status"></p>
+
+    <h2 class="sec">Legg inn</h2>
+    <form id="f" class="card">
+      <div class="seg" role="group" aria-label="Hvordan skal det deles">
+        <button type="button" data-k="delt" aria-pressed="true">Delt likt</button>
+        <button type="button" data-k="hver" aria-pressed="false">Hver sitt</button>
+        <button type="button" data-k="p1" aria-pressed="false" id="kb1">Bare 1</button>
+        <button type="button" data-k="p2" aria-pressed="false" id="kb2">Bare 2</button>
+        <button type="button" data-k="inn" aria-pressed="false">Fyll på</button>
+      </div>
+      <label>Hva<input id="f-tekst" maxlength="120" placeholder="F.eks. middag, taxi, hotell" autocomplete="off"></label>
+      <label id="lBelop">Beløp i baht<input id="f-belop" type="number" inputmode="decimal" min="0" step="any" placeholder="1000"></label>
+      <div class="row hide" id="rTo">
+        <label><span id="l1"></span> (baht)<input id="f-1" type="number" inputmode="decimal" min="0" step="any" placeholder="0"></label>
+        <label><span id="l2"></span> (baht)<input id="f-2" type="number" inputmode="decimal" min="0" step="any" placeholder="0"></label>
+      </div>
+      <label>Dato<input id="f-dato" type="date"></label>
+      <button class="go" type="submit" id="lagre">Lagre</button>
+      <p class="msg" id="msg" aria-live="polite"></p>
+    </form>
+
+    <h2 class="sec">Alle poster</h2>
+    <div id="liste"></div>
+  </section>
+
+  <!-- Innstillinger -->
+  <section id="vSet" class="hide">
+    <div class="card">
+      <h2>Del kassen</h2>
+      <p>Send denne lenken til den andre. Den som har lenken, ser kassen, så ikke del den med andre.</p>
+      <input id="delLenke" readonly>
+      <button type="button" class="go" id="kopier">Kopier lenken</button>
+      <p class="msg" id="setMsg" aria-live="polite"></p>
+    </div>
+    <form class="card" id="fNavn">
+      <h2>Navn</h2>
+      <div class="row">
+        <label>Person 1<input id="e1" maxlength="20" autocomplete="off"></label>
+        <label>Person 2<input id="e2" maxlength="20" autocomplete="off"></label>
+      </div>
+      <button class="go" type="submit">Lagre navn</button>
+    </form>
+    <div class="card">
+      <h2>Oppsummering</h2>
+      <button type="button" id="kopierSum">Kopier oppsummering</button>
+    </div>
+    <div class="card">
+      <h2>Forlat kassen på denne telefonen</h2>
+      <p>Kassen slettes ikke. Du kan åpne den igjen med lenken.</p>
+      <button type="button" id="forlat">Forlat</button>
+    </div>
+    <button type="button" class="go" id="tilbake">Tilbake til kassen</button>
+  </section>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>
